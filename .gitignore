@@ -1,0 +1,7 @@
+# editor / os cruft
+*.swp
+*.bak
+.DS_Store
+
+# pywal-generated cache (regenerated per wallpaper)
+config/wal/cache/
