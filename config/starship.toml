@@ -1,0 +1,65 @@
+# Starship — Tokyo Night Storm, two-line minimal prompt
+
+add_newline = true
+command_timeout = 1000
+
+format = """
+$directory$git_branch$git_status$python$nodejs$rust$golang$cmd_duration
+$character"""
+
+[character]
+success_symbol = "[❯](bold #7aa2f7)"
+error_symbol   = "[❯](bold #f7768e)"
+vimcmd_symbol  = "[❮](bold #9ece6a)"
+
+[directory]
+style          = "bold #7aa2f7"
+truncation_length = 4
+truncate_to_repo = true
+read_only       = " "
+read_only_style = "#f7768e"
+
+[git_branch]
+symbol = " "
+style  = "bold #bb9af7"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style    = "#e0af68"
+format   = "[$all_status$ahead_behind]($style) "
+conflicted = "= "
+ahead      = "⇡${count} "
+behind     = "⇣${count} "
+diverged   = "⇕⇡${ahead_count}⇣${behind_count} "
+up_to_date = ""
+untracked  = "?${count} "
+stashed    = "$ "
+modified   = "!${count} "
+staged     = "+${count} "
+renamed    = "»${count} "
+deleted    = "✘${count} "
+
+[cmd_duration]
+min_time = 2000
+style    = "#565f89"
+format   = "[took $duration]($style) "
+
+[python]
+symbol = " "
+style  = "#7dcfff"
+format = "[$symbol$pyenv_prefix($version )(\\($virtualenv\\) )]($style)"
+
+[nodejs]
+symbol = " "
+style  = "#9ece6a"
+format = "[$symbol($version )]($style)"
+
+[rust]
+symbol = " "
+style  = "#ff9e64"
+format = "[$symbol($version )]($style)"
+
+[golang]
+symbol = " "
+style  = "#7dcfff"
+format = "[$symbol($version )]($style)"
