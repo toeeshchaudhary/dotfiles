@@ -6,6 +6,9 @@
 # set the mod key to the winkey:
 set $mod Mod4
 
+# default font used for window titles and bar
+font pango:JetBrains Mono 10
+
 #####################
 # workspace layout: #
 #####################
@@ -134,9 +137,7 @@ bindsym $mod+q kill
 # lock with a picture:
 #bindsym $mod+l exec i3lock -i  ~/.config/i3/i3-lock-screen.png -p default|win -t
 # lock by blurring the screen:
-# $mod+l (logout to greeter) — only useful if you run a display manager (e.g. SDDM).
-# Uncomment to enable. Default i3 binding for $mod+l (focus right) stays active otherwise.
-# bindsym $mod+l exec --no-startup-id i3-msg exit
+bindsym $mod+l exec --no-startup-id i3-msg exit
 
 # reload the configuration file
 bindsym $mod+Shift+c reload
@@ -233,12 +234,16 @@ bindsym XF86AudioNext exec playerctl next
 bindsym XF86AudioPrev exec playerctl previous
 
 # Audio profile switcher
-bindsym $mod+p exec ~/.config/i3/scripts/audio_switch_menu.sh
+bindsym $mod+p exec /home/Odin/.config/i3/scripts/audio_switch_menu.sh
 
 ## App shortcuts
 bindsym $mod+w exec brave
 bindsym $mod+Shift+w exec librewolf
-bindsym $mod+alt+w exec firefox
+bindsym $mod+Mod1+w exec firefox
+
+# Rice Settings panel — Mod+, toggles it open/closed.
+# Also launchable from rofi-drun as "Rice Settings" (.desktop entry).
+bindsym $mod+comma exec --no-startup-id ~/.local/bin/rice-settings
 bindsym $mod+n exec /usr/bin/thunar
 #bindsym Print exec scrot ~/%Y-%m-%d-%T-screenshot.png && notify-send "Screenshot saved to ~/$(date +"%Y-%m-%d-%T")-screenshot.png"
 
@@ -279,6 +284,15 @@ exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 
 exec --no-startup-id dex --autostart --environment i3
 
+# eww daemon — required so the Rice Settings panel can be toggled
+# instantly from the Mod+, keybind or from rofi-drun.
+exec --no-startup-id eww daemon
+
+# rice updater: silently checks the configured remote on login and
+# pops a themed rofi prompt if a newer VERSION is available.
+# Disabled — no phone-home on login. Run `rice-update` manually instead.
+#exec --no-startup-id ~/.local/bin/rice-update-check
+
 # start welcome app
 #exec --no-startup-id sh /usr/share/endeavouros/scripts/welcome --startdelay=3 
 
@@ -304,9 +318,12 @@ exec_always --no-startup-id ~/.config/i3/scripts/set-wallpaper.sh
 #exec --no-startup-id sleep 1 && feh --bg-fill /usr/share/endeavouros/backgrounds/endeavouros-wallpaper.png
 
 # set powersavings for display:
-exec --no-startup-id xset s 300 -dpms
-# Idle lock (xss-lock) removed from this dotfiles bundle. Set your own locker if desired.
-# exec_always --no-startup-id pkill -x xss-lock; xss-lock --transfer-sleep-lock -- /path/to/your/locker.sh &
+# Disable X's own screensaver/DPMS — xidlehook + xsecurelock own idle/blanking now.
+exec --no-startup-id xset s off -dpms
+# Multi-stage idle: dim -> lock (xsecurelock). Replaces the old xss-lock/idle-lock.sh
+# monitor-toggling that flashed both screens and scrambled the layout.
+exec_always --no-startup-id ~/.config/i3/scripts/idle-xidlehook.sh
+exec_always --no-startup-id ~/.config/i3/scripts/idle-inhibitor.sh
 
 # disable power saving (for example if using xscreensaver)
 #exec --no-startup-id xset -dpms
@@ -356,6 +373,11 @@ for_window [class="qt5ct" instance="qt5ct"] floating enable
 for_window [class="Blueberry.py" instance="blueberry.py"] floating enable
 for_window [class="Bluetooth-sendto" instance="bluetooth-sendto"] floating enable
 for_window [class="Pamac-manager"] floating enable
+# Rice Settings — eww window, treated as a floating app dialog.
+for_window [class="^Eww$" title="^Eww - settings$"] floating enable, move position center, border pixel 1
+# Plank dock — float it, no border, so i3 never tiles it. Plank positions itself (bottom/center) via its own prefs.
+for_window [class="(?i)plank"] floating enable, border none
+no_focus [class="(?i)plank"]
 for_window [window_role="About"] floating enable
 
 # set border of floating window
@@ -373,16 +395,18 @@ for_window [class="urxvt"] border pixel 1
 
 
 # Monochrome + sparse amber
-set $m_bg0      #0e0e10
-set $m_bg1      #1a1a1d
-set $m_bg2      #232327
-set $m_bg3      #2e2e34
-set $m_fg0      #f2f2f2
-set $m_fg1      #c8c8c8
-set $m_fg2      #909094
-set $m_fg3      #5e5e62
-set $m_amber    #e0c373
-set $m_urgent   #b56565
+# >>> rice-theme >>>  (managed by rice-theme; toggle via Rice Settings → theme)
+set $m_bg0      #000000
+set $m_bg1      #010000
+set $m_bg2      #111010
+set $m_bg3      #232222
+set $m_fg0      #e7e6e6
+set $m_fg1      #b4b3b3
+set $m_fg2      #868585
+set $m_fg3      #4a4949
+set $m_amber    #B0B0B0
+set $m_urgent   #80807F
+# <<< rice-theme <<<
 
 #class                   border    bg        text     indicator  child_border
 client.focused           $m_fg1    $m_bg2    $m_fg0   $m_amber   $m_fg1
@@ -422,6 +446,9 @@ bindsym $mod+Shift+e exec ~/.config/i3/scripts/powermenu
 
 # polybar
 exec_always ~/.config/polybar/launch.sh &
+
+# plank dock (bottom-center app launcher). Harmless if plank isn't installed yet.
+exec --no-startup-id plank
 exec_always --no-startup-id nm-applet
 
 ## Screenshots
@@ -452,3 +479,7 @@ for_window [title="^quickshell$"] floating enable, border none, move container t
 
 #p0wer
 exec_always --no-startup-id xfce4-power-manager
+
+## adhyapak — JEE tutor (added by installer; delete this block to revert)
+bindsym $mod+Shift+a exec --no-startup-id ~/Documents/adhyapak/bin/adhyapak
+exec_always --no-startup-id ~/Documents/adhyapak/integration/reminder-loop.sh

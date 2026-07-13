@@ -1,0 +1,85 @@
+;; ════════════════════════════════════════════════════════════════════
+;; Vertical eww bar — toggleable companion to polybar (Mod+b).
+;; Rose-pine-moon palette via vbar.scss. Self-contained: its vars,
+;; widgets and window do not touch the legacy `main` bar definitions.
+;; Glyphs are JetBrainsMono Nerd Font codepoints shared with polybar.
+;; ════════════════════════════════════════════════════════════════════
+
+(defpoll vb_hour    :interval "10s" :initial "--" "date +%H")
+(defpoll vb_minute  :interval "5s"  :initial "--" "date +%M")
+(deflisten vb_workspaces :initial "(box)" "./scripts/vbar/workspaces.sh")
+(defpoll vb_volume  :interval "1s"  :initial "{\"vol\":0,\"muted\":false}" "./scripts/vbar/volume.sh")
+(defpoll vb_bright  :interval "2s"  :initial "0" "./scripts/vbar/brightness.sh")
+(defpoll vb_music   :interval "2s"  :initial "" "./scripts/vbar/music.sh")
+
+;; A circular metric: arc shows `value` (0-100), glyph centred via overlay.
+;; Optional click/scroll handlers make volume + brightness interactive.
+(defwidget vb-metric [value color icon ?onclick ?onscroll ?tooltip]
+  (eventbox :class "vbar-metric"
+            :tooltip {tooltip ?: ""}
+            :onscroll {onscroll ?: ""}
+    (button :onclick {onclick ?: ""}
+      (overlay
+        (circular-progress :class "vbar-circle"
+                           :value value
+                           :thickness 3
+                           :start-at 0.75
+                           :clockwise true
+                           :style "color: ${color};")
+        (label :class "vbar-metric-icon" :text icon)))))
+
+(defwidget vb-workspaces []
+  (literal :content vb_workspaces))
+
+(defwindow vbar
+  :monitor 0
+  :geometry (geometry :x "0" :y "0" :width "46px" :height "98%" :anchor "center left")
+  :stacking "fg"
+  :exclusive true
+  :windowtype "dock"
+  (box :class "vbar" :orientation "v" :space-evenly false :vexpand true
+    (box :class "vbar-inner" :orientation "v" :space-evenly false :vexpand true
+
+      ;; ── top: power + workspaces ──────────────────────────────────
+      (box :orientation "v" :space-evenly false :valign "start"
+        (button :class "vbar-power"
+                :tooltip "power menu"
+                :onclick "~/.config/i3/scripts/powermenu &" "")
+        (vb-workspaces))
+
+      ;; ── flexible spacer ──────────────────────────────────────────
+      (box :vexpand true)
+
+      ;; ── bottom: music + metrics + clock ──────────────────────────
+      (box :orientation "v" :space-evenly false :valign "end" :spacing 2
+        (label :class "vbar-music" :text "" :tooltip vb_music
+               :visible {vb_music != ""})
+
+        (vb-metric :value {round(EWW_CPU.avg, 0)}
+                   :color "#9ccfd8" :icon ""
+                   :tooltip "CPU ${round(EWW_CPU.avg,0)}%")
+
+        (vb-metric :value {round(EWW_RAM.used_mem_perc, 0)}
+                   :color "#c4a7e7" :icon ""
+                   :tooltip "RAM ${round(EWW_RAM.used_mem_perc,0)}%")
+
+        (vb-metric :value {vb_volume.vol}
+                   :color "#e0c373"
+                   :icon {vb_volume.muted ? "" : ""}
+                   :tooltip "volume ${vb_volume.vol}%"
+                   :onclick "./scripts/vbar/volume.sh mute"
+                   :onscroll "./scripts/vbar/volume.sh {}")
+
+        (vb-metric :value vb_bright
+                   :color "#e0c373" :icon ""
+                   :tooltip "brightness ${vb_bright}%"
+                   :onscroll "./scripts/vbar/brightness.sh {}")
+
+        (vb-metric :value {EWW_BATTERY.BAT0.capacity}
+                   :color {EWW_BATTERY.BAT0.status == "Discharging" && EWW_BATTERY.BAT0.capacity <= 15 ? "#b56565" : "#9ccfd8"}
+                   :icon ""
+                   :tooltip "battery ${EWW_BATTERY.BAT0.capacity}% (${EWW_BATTERY.BAT0.status})")
+
+        (box :class "vbar-clock" :orientation "v" :space-evenly false
+          (label :class "vbar-clock-hr"  :text vb_hour)
+          (label :class "vbar-clock-min" :text vb_minute))))))

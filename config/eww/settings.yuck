@@ -1,0 +1,253 @@
+; ============================================================
+; Settings panel — graphical front-end for everyday tweaks.
+; Toggled from polybar gear icon or `eww open --toggle settings`.
+; ============================================================
+
+(defvar settings_tab "audio")
+
+; ---- backend polls --------------------------------------------------
+(defpoll audio_state     :interval "2s"  :initial '{"volume":0,"muted":false,"sink":"","sinks":[]}'  "scripts/settings/audio.sh state")
+(defpoll display_state   :interval "5s"  :initial '{"brightness":0,"profiles":[],"redshift":false}'  "scripts/settings/display.sh state")
+(defpoll network_state   :interval "3s"  :initial '{"wifi_on":false,"ssid":"","eth":""}'             "scripts/settings/network.sh state")
+(defpoll bluetooth_state :interval "3s"  :initial '{"available":false,"powered":false,"devices":[]}' "scripts/settings/bluetooth.sh state")
+(defpoll theme_state     :interval "10s" :initial '{"current":"","mode":"default","wallpapers":[],"wall_rows":[]}' "scripts/settings/theme.sh state")
+(defpoll power_state     :interval "5s"  :initial '{"profile":""}'                                   "scripts/settings/power.sh state")
+
+; wallhaven online wallpaper browser
+(defvar  wallhaven_query "")
+(defpoll wallhaven_state :interval "2s"  :initial '{"status":"idle","query":"","results":[]}'       "scripts/settings/wallhaven.sh state")
+
+; ---- tab bar --------------------------------------------------------
+(defwidget settings-tab [id label]
+    (button :class "settings-tab ${settings_tab == id ? 'active' : ''}"
+            :onclick "eww update settings_tab=${id}"
+            label))
+
+(defwidget settings-tabs []
+    (box :class "settings-tabs" :orientation "h" :space-evenly true
+        (settings-tab :id "audio"     :label "audio")
+        (settings-tab :id "display"   :label "display")
+        (settings-tab :id "network"   :label "network")
+        (settings-tab :id "bluetooth" :label "bt")
+        (settings-tab :id "theme"     :label "theme")
+        (settings-tab :id "power"     :label "power")))
+
+; ---- audio tab ------------------------------------------------------
+(defwidget audio-tab []
+    (box :class "settings-section" :orientation "v" :space-evenly false :spacing 14
+        (label :class "settings-h" :halign "start" :text "volume")
+        (box :orientation "h" :space-evenly false :spacing 10
+            (button :class "settings-icon-btn"
+                    :onclick "scripts/settings/audio.sh toggle-mute"
+                    :tooltip "toggle mute"
+                    {audio_state.muted ? "mute" : "on"})
+            (scale  :class "settings-slider"
+                    :hexpand true
+                    :min 0 :max 101 :value {audio_state.volume}
+                    :onchange "scripts/settings/audio.sh set-volume {}")
+            (label  :class "settings-value" :text "${audio_state.volume}%"))
+
+        (label :class "settings-h" :halign "start" :text "output device")
+        (box :orientation "v" :space-evenly false :spacing 4
+            (for sink in {audio_state.sinks}
+                (button :class "settings-row ${sink.active ? 'active' : ''}"
+                        :onclick "scripts/settings/audio.sh set-sink '${sink.name}'"
+                        (box :orientation "h" :space-evenly false :spacing 8
+                            (label :text {sink.active ? "*" : " "} :class "settings-bullet")
+                            (label :text {sink.desc} :xalign 0 :hexpand true :truncate true)))))))
+
+; ---- display tab ----------------------------------------------------
+(defwidget display-tab []
+    (box :class "settings-section" :orientation "v" :space-evenly false :spacing 14
+        (label :class "settings-h" :halign "start" :text "brightness")
+        (box :orientation "h" :space-evenly false :spacing 10
+            (label :class "settings-icon-btn" :text "*")
+            (scale :class "settings-slider"
+                   :hexpand true
+                   :min 1 :max 101 :value {display_state.brightness}
+                   :onchange "scripts/settings/display.sh set-brightness {}")
+            (label :class "settings-value" :text "${display_state.brightness}%"))
+
+        (label :class "settings-h" :halign "start" :text "monitor layout")
+        (box :orientation "v" :space-evenly false :spacing 4
+            (for profile in {display_state.profiles}
+                (button :class "settings-row ${profile.active ? 'active' : ''}"
+                        :onclick "scripts/settings/display.sh apply-profile '${profile.name}'"
+                        (label :text {profile.name} :xalign 0)))
+            (label :class "settings-muted" :visible {arraylength(display_state.profiles) == 0}
+                   :text "(no saved profiles — run \`autorandr --save <name>\`)"
+                   :xalign 0))
+
+        (label :class "settings-h" :halign "start" :text "redshift")
+        (button :class "settings-row ${display_state.redshift ? 'active' : ''}"
+                :onclick "scripts/settings/display.sh toggle-redshift"
+                (label :text {display_state.redshift ? "[on]  redshift" : "[off] redshift"} :xalign 0))))
+
+; ---- network tab ----------------------------------------------------
+(defwidget network-tab []
+    (box :class "settings-section" :orientation "v" :space-evenly false :spacing 14
+        (label :class "settings-h" :halign "start" :text "wifi")
+        (button :class "settings-row ${network_state.wifi_on ? 'active' : ''}"
+                :onclick "scripts/settings/network.sh toggle-wifi"
+                (label :text {network_state.wifi_on ? "[on]  wifi radio" : "[off] wifi radio"} :xalign 0))
+
+        (label :class "settings-h" :halign "start" :text "current network")
+        (box :orientation "v" :space-evenly false :spacing 2
+            (label :class "settings-row" :xalign 0
+                   :text "ssid: ${network_state.ssid == '' ? '(none)' : network_state.ssid}")
+            (label :class "settings-row" :xalign 0
+                   :text "ethernet: ${network_state.eth == '' ? '(none)' : network_state.eth}"))
+
+        (button :class "settings-cta"
+                :onclick "scripts/settings/network.sh pick"
+                "pick a network …")))
+
+; ---- bluetooth tab --------------------------------------------------
+(defwidget bluetooth-tab []
+    (box :class "settings-section" :orientation "v" :space-evenly false :spacing 14
+        (label :class "settings-h" :halign "start" :text "adapter")
+        (button :class "settings-row ${bluetooth_state.powered ? 'active' : ''}"
+                :onclick "scripts/settings/bluetooth.sh toggle-power"
+                :visible {bluetooth_state.available}
+                (label :text {bluetooth_state.powered ? "[on]  bluetooth" : "[off] bluetooth"} :xalign 0))
+        (label :class "settings-muted" :visible {!bluetooth_state.available}
+               :text "(bluetoothctl not installed)" :xalign 0)
+
+        (label :class "settings-h" :halign "start" :text "paired devices")
+        (box :orientation "v" :space-evenly false :spacing 4
+            (for dev in {bluetooth_state.devices}
+                (button :class "settings-row ${dev.connected ? 'active' : ''}"
+                        :onclick "scripts/settings/bluetooth.sh ${dev.connected ? 'disconnect' : 'connect'} '${dev.mac}'"
+                        (box :orientation "h" :space-evenly false :spacing 8
+                            (label :text {dev.connected ? "*" : " "} :class "settings-bullet")
+                            (label :text {dev.name} :xalign 0 :hexpand true :truncate true))))
+            (label :class "settings-muted" :visible {arraylength(bluetooth_state.devices) == 0}
+                   :text "(no paired devices)" :xalign 0))
+
+        (button :class "settings-cta"
+                :onclick "scripts/settings/bluetooth.sh manage"
+                "scan & pair new …")))
+
+; ---- theme tab ------------------------------------------------------
+(defwidget wall-thumb [path active onclick tag]
+    (eventbox :class "thumb ${active ? 'active' : ''}" :onclick onclick :cursor "pointer"
+        (overlay
+            (image :path path :image-width 232 :image-height 116 :preserve-aspect-ratio true)
+            (label :class "thumb-tag" :halign "end" :valign "end" :text tag))))
+
+(defwidget theme-tab []
+    ; one outer scroll so every section is reachable inside the fixed window
+    (scroll :hscroll false :vscroll true :height 540
+        (box :class "settings-section" :orientation "v" :space-evenly false :spacing 12
+            ; --- colour mode ---
+            (label :class "settings-h" :halign "start" :text "colour mode")
+            (box :class "settings-seg-group" :orientation "h" :space-evenly true :spacing 0
+                (button :class "settings-seg ${theme_state.mode == 'default' ? 'active' : ''}"
+                        :onclick "scripts/settings/theme.sh set-mode default" "default")
+                (button :class "settings-seg ${theme_state.mode == 'adaptive' ? 'active' : ''}"
+                        :onclick "scripts/settings/theme.sh set-mode adaptive" "adaptive"))
+            (label :class "settings-muted" :halign "start" :wrap true :limit-width 52
+                   :text {theme_state.mode == "adaptive"
+                          ? "accents are pulled from the wallpaper — whole rice recolours on change"
+                          : "fixed monochrome + amber palette, regardless of wallpaper"})
+
+            ; --- local wallpapers, as a thumbnail grid ---
+            (label :class "settings-h" :halign "start" :text "your wallpapers")
+            (box :orientation "v" :space-evenly false :spacing 6
+                (for row in {theme_state.wall_rows}
+                    (box :orientation "h" :space-evenly true :spacing 6
+                        (for w in row
+                            (wall-thumb :path {w.path} :active {w.active}
+                                        :tag {w.active ? "● active" : ""}
+                                        :onclick "scripts/settings/theme.sh set-wallpaper '${w.path}'"))))
+                (label :class "settings-muted" :visible {arraylength(theme_state.wallpapers) == 0}
+                       :text "(drop images in ~/Pictures/Wallpapers)" :xalign 0))
+
+            ; --- online: wallhaven browser ---
+            (label :class "settings-h" :halign "start" :text "find wallpapers · wallhaven")
+            (box :orientation "h" :space-evenly false :spacing 6
+                (input :class "settings-input" :hexpand true
+                       :value wallhaven_query
+                       :onaccept "scripts/settings/wallhaven.sh search '{}'"
+                       :onchange "eww update wallhaven_query='{}'")
+                (button :class "settings-icon-btn"
+                        :onclick "scripts/settings/wallhaven.sh search '${wallhaven_query}'" "search"))
+            (label :class "settings-muted" :halign "start"
+                   :visible {wallhaven_state.status != "idle" && wallhaven_state.status != "done"}
+                   :text {wallhaven_state.status == "searching" ? "searching wallhaven…" :
+                          wallhaven_state.status == "downloading" ? "downloading + applying…" :
+                          wallhaven_state.status == "applied" ? "applied ✓" :
+                          wallhaven_state.status == "empty" ? "no results — try another search" :
+                          wallhaven_state.status == "error" ? "search failed (offline?)" : ""})
+            (box :orientation "v" :space-evenly false :spacing 6
+                (for row in {wallhaven_state.results}
+                    (box :orientation "h" :space-evenly true :spacing 6
+                        (for it in row
+                            (wall-thumb :path {it.thumb} :active false :tag {it.res}
+                                        :onclick "scripts/settings/wallhaven.sh download '${it.full}'"))))
+                (label :class "settings-muted"
+                       :visible {arraylength(wallhaven_state.results) == 0}
+                       :text "search above, then click a result to download + apply" :xalign 0)))))
+
+; ---- power tab ------------------------------------------------------
+(defwidget power-tab []
+    (box :class "settings-section" :orientation "v" :space-evenly false :spacing 14
+        (label :class "settings-h" :halign "start" :text "power profile")
+        (box :orientation "v" :space-evenly false :spacing 4
+            (button :class "settings-row ${power_state.profile == 'performance' ? 'active' : ''}"
+                    :onclick "scripts/settings/power.sh set-profile performance"
+                    (label :text "performance" :xalign 0))
+            (button :class "settings-row ${power_state.profile == 'balanced' ? 'active' : ''}"
+                    :onclick "scripts/settings/power.sh set-profile balanced"
+                    (label :text "balanced" :xalign 0))
+            (button :class "settings-row ${power_state.profile == 'power-saver' ? 'active' : ''}"
+                    :onclick "scripts/settings/power.sh set-profile power-saver"
+                    (label :text "power-saver" :xalign 0))
+            (label :class "settings-muted" :visible {power_state.profile == ''}
+                   :text "(install power-profiles-daemon)" :xalign 0))
+
+        (label :class "settings-h" :halign "start" :text "session")
+        (box :orientation "h" :space-evenly true :spacing 6
+            (button :class "settings-action" :onclick "scripts/settings/power.sh action lock"     "lock")
+            (button :class "settings-action" :onclick "scripts/settings/power.sh action suspend"  "suspend")
+            (button :class "settings-action" :onclick "scripts/settings/power.sh action reboot"   "reboot")
+            (button :class "settings-action" :onclick "scripts/settings/power.sh action shutdown" "shutdown"))))
+
+; ---- window ---------------------------------------------------------
+(defwidget settings-body []
+    (box :class "settings-window" :orientation "v" :space-evenly false
+        (box :class "settings-chrome" :orientation "h" :space-evenly false
+            (label :class "settings-title" :text "RICE SETTINGS" :hexpand true :xalign 0)
+            (button :class "settings-close" :onclick "eww close settings" "[x]"))
+        (settings-tabs)
+        (box :class "settings-content" :vexpand true :orientation "v" :space-evenly false
+            (stack :selected {
+                    settings_tab == "audio"     ? 0 :
+                    settings_tab == "display"   ? 1 :
+                    settings_tab == "network"   ? 2 :
+                    settings_tab == "bluetooth" ? 3 :
+                    settings_tab == "theme"     ? 4 :
+                    settings_tab == "power"     ? 5 : 0}
+                   :transition "none" :same-size false
+                (audio-tab)
+                (display-tab)
+                (network-tab)
+                (bluetooth-tab)
+                (theme-tab)
+                (power-tab)))))
+
+; Standalone-app window: centered, no anchor to a corner.
+; i3 floats it via the `for_window [instance="rice-settings"]` rule.
+(defwindow settings
+    :monitor 0
+    :geometry (geometry
+        :x "0"
+        :y "0"
+        :width "560px"
+        :height "680px"
+        :anchor "center center")
+    :stacking "fg"
+    :windowtype "dialog"
+    :wm-ignore false
+    :exclusive false
+    (settings-body))

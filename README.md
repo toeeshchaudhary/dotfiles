@@ -39,8 +39,12 @@ dotfiles/
 │   ├── rofi/                        # Launcher (4 tabs: apps, run, windows, wallpapers)
 │   ├── dunst/                       # Notifications
 │   ├── eww/                         # Widgets (not autostarted, optional)
+│   ├── plank/                       # Plank dock launchers (dock1)
 │   ├── wal/                         # pywal templates
 │   └── starship.toml                # Shell prompt
+├── plank/                           # Dock assets applied by install.sh
+│   ├── themes/Pywal/                # Plank theme -> ~/.local/share/plank/themes
+│   └── plank.dconf                  # Dock layout/settings -> dconf
 └── wallpapers/
     └── glt.png                      # Default wallpaper (Girls' Last Tour)
 ```

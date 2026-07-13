@@ -25,13 +25,16 @@ fi
 SELECTED="$PIC_DIR/$1"
 [ -f "$SELECTED" ] || exit 0
 
-feh --no-fehbg --bg-fill "$SELECTED" >/dev/null 2>&1 &
-
-if command -v wal >/dev/null 2>&1; then
-    wal -i "$SELECTED" -n -q >/dev/null 2>&1 &
+# Hand off to the palette engine: it sets the wallpaper, regenerates the
+# pywal cache, and recolours the whole rice when colour mode is adaptive.
+RT="$HOME/.config/rice/theme/rice-theme"
+if [ -x "$RT" ]; then
+    "$RT" wallpaper "$SELECTED"
+else
+    feh --no-fehbg --bg-fill "$SELECTED" >/dev/null 2>&1 &
+    command -v wal >/dev/null 2>&1 && wal -i "$SELECTED" -n -q >/dev/null 2>&1 &
+    mkdir -p "$(dirname "$MARKER")"
+    ln -sfn "$SELECTED" "$MARKER"
 fi
-
-mkdir -p "$(dirname "$MARKER")"
-ln -sfn "$SELECTED" "$MARKER"
 
 exit 0

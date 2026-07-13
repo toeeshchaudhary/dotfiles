@@ -1,0 +1,8 @@
+[docks/dock1]
+alignment='center'
+dock-items=['01-nemo.dockitem', '02-spotify-launcher.dockitem', '04-obsidian.dockitem', '00-helium.dockitem', '03-vesktop.dockitem', '05-osu-appimage.dockitem']
+hide-mode='intelligent'
+icon-size=28
+position='bottom'
+theme='Pywal'
+unhide-delay=0

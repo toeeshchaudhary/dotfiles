@@ -1,5 +1,7 @@
 @import '/home/toeesh/.cache/wal/colors.scss';
 @import 'mixins';
+@import 'settings';
+@import 'vbar';
 
 $red: adjust-color(change-color($color1, $hue: 10deg), $saturation: 20%);
 $orange: adjust-color(change-color($color1, $hue: 20deg), $saturation: 20%);

@@ -1,0 +1,96 @@
+// ════════════════════════════════════════════════════════════════════
+// Vertical eww bar styling — rose-pine-moon palette (matches polybar /
+// the Rice Settings panel, NOT pywal). Hardcoded on purpose so wallpaper
+// recolours don't change the bar's identity. Imported from eww.scss.
+// ════════════════════════════════════════════════════════════════════
+
+$vb-bg:      #1a1a1d;
+$vb-bg-alt:  #232327;
+$vb-overlay: #2e2e34;
+$vb-fg:      #f2f2f2;
+$vb-muted:   #909094;
+$vb-gold:    #e0c373;
+$vb-rose:    #b56565;
+$vb-foam:    #9ccfd8;
+$vb-iris:    #c4a7e7;
+
+.vbar {
+    background-color: $vb-bg;
+    color: $vb-fg;
+    font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+    border-right: 1px solid $vb-overlay;
+}
+
+.vbar-inner {
+    padding: 10px 4px;
+}
+
+// ── power / menu button ──────────────────────────────────────────────
+.vbar-power {
+    font-size: 18px;
+    color: $vb-gold;
+    padding: 6px 0 10px 0;
+
+    &:hover { color: $vb-rose; }
+}
+
+// ── workspaces ───────────────────────────────────────────────────────
+.vbar-ws {
+    margin-top: 2px;
+}
+
+.ws-btn {
+    font-size: 13px;
+    color: $vb-muted;
+    padding: 5px 0;
+    border-radius: 6px;
+    min-width: 26px;
+
+    &:hover { color: $vb-fg; background-color: $vb-bg-alt; }
+}
+
+.ws-btn.ws-active {
+    color: $vb-bg;
+    background-color: $vb-gold;
+    font-weight: bold;
+}
+
+// ── music indicator ──────────────────────────────────────────────────
+.vbar-music {
+    font-size: 12px;
+    color: $vb-foam;
+    padding: 4px 0;
+}
+
+// ── circular metrics ─────────────────────────────────────────────────
+.vbar-metric {
+    margin: 3px 0;
+}
+
+.vbar-circle {
+    min-width: 30px;
+    min-height: 30px;
+    background-color: $vb-overlay;   // unfilled arc / track
+    // arc (filled) colour set inline per-metric via :style "color: …"
+}
+
+.vbar-metric-icon {
+    font-size: 11px;
+    color: $vb-fg;
+}
+
+// ── clock (HH stacked over MM) ───────────────────────────────────────
+.vbar-clock {
+    margin-top: 8px;
+}
+
+.vbar-clock-hr {
+    font-size: 15px;
+    color: $vb-fg;
+    font-weight: bold;
+}
+
+.vbar-clock-min {
+    font-size: 13px;
+    color: $vb-muted;
+}

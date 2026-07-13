@@ -1,5 +1,5 @@
 configuration {
-    modi:                "drun,run,window,wallpapers:~/.config/i3/scripts/wallpaper-rofi.sh";
+    modi:                "drun,appimages:~/.config/rofi/scripts/rofi-appimages,run,window,wallpapers:~/.config/i3/scripts/wallpaper-rofi.sh";
     show-icons:          true;
     icon-theme:          "Papirus-Dark";
     terminal:            "kitty";
@@ -7,6 +7,7 @@ configuration {
     drun-display-format: "{name}";
     drun-show-actions:   true;
     display-drun:        "  apps";
+    display-appimages:   "  appimages";
     display-run:         "  run";
     display-window:      "  windows";
     display-wallpapers:  "  wallpapers";
@@ -24,19 +25,21 @@ configuration {
 }
 
 * {
-    base:         #0e0e10;
-    surface:      #1a1a1d;
-    overlay:      #2e2e34;
-    muted:        #5e5e62;
-    subtle:       #909094;
-    text:         #f2f2f2;
-    love:         #b56565;
-    gold:         #e0c373;
-    rose:         #c8c8c8;
-    pine:         #c8c8c8;
-    foam:         #c8c8c8;
-    iris:         #e0c373;
+    /* >>> rice-theme >>> */
+    base:         #000000;
+    surface:      #010000;
+    overlay:      #232222;
+    muted:        #4a4949;
+    subtle:       #868585;
+    text:         #e7e6e6;
+    love:         #80807F;
+    gold:         #B0B0B0;
+    rose:         #b4b3b3;
+    pine:         #b4b3b3;
+    foam:         #b4b3b3;
+    iris:         #B0B0B0;
     trans:        rgba(0,0,0,0);
+    /* <<< rice-theme <<< */
 
     background-color: transparent;
     text-color:       @text;

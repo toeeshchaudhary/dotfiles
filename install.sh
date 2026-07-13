@@ -55,6 +55,28 @@ fi
 # --- screenshots directory referenced by i3 keybinds ---
 mkdir -p "$HOME/Pictures/SrennShot"
 
+# --- plank dock: launchers land in ~/.config/plank via the copy loop above;
+#     the Pywal theme lives outside ~/.config and the dock layout lives in dconf. ---
+PLANK_SRC="$DOTFILES_DIR/plank"
+if [ -d "$PLANK_SRC" ]; then
+  # patch hardcoded /home/toeesh path in the osu launcher item
+  for item in "$DEST_CONFIG"/plank/dock1/launchers/*.dockitem; do
+    [ -f "$item" ] && sed -i "s|/home/toeesh|$HOME|g" "$item"
+  done
+  # install the Pywal plank theme
+  if [ -d "$PLANK_SRC/themes" ]; then
+    info "Installing plank themes to ~/.local/share/plank/themes"
+    mkdir -p "$HOME/.local/share/plank/themes"
+    cp -r "$PLANK_SRC"/themes/* "$HOME/.local/share/plank/themes/"
+  fi
+  # load the saved dock layout/settings into dconf
+  if command -v dconf >/dev/null 2>&1 && [ -f "$PLANK_SRC/plank.dconf" ]; then
+    info "Loading plank settings into dconf (/net/launchpad/plank/)"
+    dconf load /net/launchpad/plank/ < "$PLANK_SRC/plank.dconf" || \
+      info "dconf load failed (non-fatal); import $PLANK_SRC/plank.dconf manually"
+  fi
+fi
+
 # --- generate pywal colors so eww/alacritty/etc. have something to read ---
 if command -v wal >/dev/null 2>&1; then
   WP="$DEST_WALLPAPER/glt.png"
